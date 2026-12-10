@@ -1,18 +1,68 @@
 <!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>AI 用藥姿勢辨識</title><style>
 *{box-sizing:border-box}body{margin:0;background:#f0f7f6;color:#173b3a;font:16px system-ui,sans-serif}main{max-width:1180px;margin:auto;padding:24px}header{margin-bottom:24px}small{color:#087c74;letter-spacing:.12em}h1{font-size:clamp(24px,4vw,36px);margin:8px 0}p{line-height:1.6;color:#526b6b}.layout{display:grid;grid-template-columns:1.6fr 1fr;gap:18px}section{background:white;border:1px solid #d7e7e5;border-radius:18px;padding:18px}h2{font-size:18px;margin:0 0 12px}.controls{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}button{border:0;border-radius:9px;padding:12px 16px;background:#087c74;color:white;font:inherit;cursor:pointer}button.secondary{background:#e4efee;color:#174743}button:disabled{opacity:.5;cursor:not-allowed}#stage{position:relative;background:#112e31;border-radius:12px;overflow:hidden;min-height:250px;display:grid;place-items:center}canvas{width:100%;height:auto;display:block}video{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}#status{font-size:14px;color:#087c74}#rows{display:grid;gap:4px}.joint{display:grid;grid-template-columns:30px 1fr 56px;align-items:center;border-bottom:1px solid #edf2f2;padding:7px;font-size:14px}.score{text-align:right;font-variant-numeric:tabular-nums}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:#526b6b;margin-top:12px}footer{font-size:13px;color:#526b6b;line-height:1.6;margin-top:20px}@media(max-width:740px){main{padding:14px}.layout{grid-template-columns:1fr}section{padding:12px}}
-</style></head><body><main><header><small>PHARMACY · AI POSE LAB</small><h1>特殊劑型用藥姿勢與衛教輔助系統</h1><p>即時人體骨架辨識｜COCO 17 關節點｜課堂展示基礎版</p></header><div class="layout"><section><h2>即時攝影機</h2><div id="status" role="status">尚未開啟攝影機</div><div class="controls"><button id="start">開啟攝影機</button><button id="stop" class="secondary" disabled>關閉攝影機</button><button id="demo" class="secondary">示範骨架</button><button id="labels" class="secondary" aria-pressed="true">隱藏標籤</button></div><div id="stage"><video id="video" autoplay muted playsinline></video><canvas id="canvas" width="960" height="640" aria-label="骨架辨識畫面"></canvas></div><div class="legend"><span><i class="dot" style="background:#4ade80"></i>信心值 ≥ 0.5</span><span><i class="dot" style="background:#9ca3af"></i>信心值低於 0.5</span></div></section><section><h2>關節辨識數據</h2><p id="count">等待辨識 · 0 / 17</p><div id="rows"></div></section></div><footer>本作品為藥學與 AI 課程展示原型，僅呈現人體姿態，不能確認實際用藥操作是否正確，不作為臨床診斷依據。攝影機影像在瀏覽器內運算，不錄影或上傳；首次使用需網路下載模型。</footer></main><script type="module">
+.modebar{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px}.modebar button[aria-pressed=false]{background:#e4efee;color:#174743}.guide{margin-top:18px}.metrics{display:flex;gap:10px;flex-wrap:wrap}.metric{flex:1 1 130px;background:#f0f7f6;border-radius:12px;padding:12px}.metric strong{display:block;font-size:24px;margin-top:5px}.tip{background:#e7f4f1;padding:12px;border-radius:10px;line-height:1.6}.steps{line-height:1.7;padding-left:24px}.timer{font-variant-numeric:tabular-nums;font-weight:bold}.layout>section{min-width:0}button:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}</style></head><body><main><header><small>PHARMACY · AI POSE LAB</small><h1>特殊劑型用藥姿勢與衛教輔助系統</h1><p>即時人體骨架辨識｜COCO 17 關節點｜課堂展示進階版 v2</p></header><nav class="modebar" aria-label="練習模式"><button data-kind="basic" aria-pressed="true">骨架辨識</button><button data-kind="eye" aria-pressed="false">眼藥水</button><button data-kind="inhaler" aria-pressed="false">吸入劑</button><button data-kind="insulin" aria-pressed="false">胰島素筆</button></nav><div class="layout"><section><h2>即時攝影機</h2><div id="status" role="status">尚未開啟攝影機</div><div class="controls"><button id="start">開啟攝影機</button><button id="stop" class="secondary" disabled>關閉攝影機</button><button id="demo" class="secondary">示範骨架</button><button id="labels" class="secondary" aria-pressed="true">隱藏標籤</button></div><div id="stage"><video id="video" autoplay muted playsinline></video><canvas id="canvas" width="960" height="640" aria-label="骨架辨識畫面"></canvas></div><div class="legend"><span><i class="dot" style="background:#4ade80"></i>信心值 ≥ 0.5</span><span><i class="dot" style="background:#9ca3af"></i>信心值低於 0.5</span></div><div id="guide" class="guide" hidden><h2 id="guideTitle"></h2><p id="viewHint"></p><div id="metrics" class="metrics"></div><p id="feedback" class="tip" role="status"></p><h2>模擬操作流程</h2><ol id="steps" class="steps"></ol><div id="timing" hidden><p>練習計時（手動啟動，不代表實際吸氣或閉氣）</p><div class="controls"><button id="timerStart">開始計時</button><button id="timerStop" class="secondary">停止／歸零</button><span id="timer" class="timer">0.0 秒</span></div></div><p><small>僅供無藥品、無針頭的課堂動作模擬，數值不是臨床合格標準。</small></p></div></section><section><h2>關節辨識數據</h2><p id="count">等待辨識 · 0 / 17</p><div id="rows"></div></section></div><footer>本作品為藥學與 AI 課程展示原型，僅呈現人體姿態，不能確認實際用藥操作是否正確，不作為臨床診斷依據。攝影機影像在瀏覽器內運算，不錄影或上傳；首次使用需網路下載模型。</footer></main><script type="module">
 const el=id=>document.getElementById(id), video=el('video'),canvas=el('canvas'),ctx=canvas.getContext('2d'),start=el('start'),stop=el('stop'),demo=el('demo'),labels=el('labels'),status=el('status');
 const names=['鼻子','左眼','右眼','左耳','右耳','左肩','右肩','左肘','右肘','左腕','右腕','左髖','右髖','左膝','右膝','左腳踝','右腳踝'];
 const map=[0,2,5,7,8,11,12,13,14,15,16,23,24,25,26,27,28], edges=[[0,1],[0,2],[1,3],[2,4],[5,6],[5,7],[7,9],[6,8],[8,10],[5,11],[6,12],[11,12],[11,13],[13,15],[12,14],[14,16],[3,5],[4,6]];
 let model,stream,raf=0,active=false,show=true,last=-1,points=[],mode='idle',generation=0;
 const rows=names.map((name,i)=>{let d=document.createElement('div');d.className='joint';d.innerHTML='<span>'+i+'</span><span>'+name+'</span><span class="score">—</span>';el('rows').append(d);return d.lastElementChild});
+
+let kind='basic',timerId=0,t0=0;
+const configs={
+eye:{title:'眼藥水｜頭部姿態',view:'側面朝向鏡頭，讓鼻子、耳朵、肩膀與手腕入鏡。',steps:['確認藥品與衛教資料；本次僅做空手模擬。','模擬頭部後仰，觀察頭部方向變化。','將空手靠近臉部，觀察距離變化。','由藥師確認實際點藥方法；系統無法辨識瓶口、眼瞼及滴數。']},
+inhaler:{title:'吸入劑｜軀幹與手部',view:'正面面向鏡頭，使雙肩、髖部與手腕入鏡。',steps:['確認吸入器種類，操作方式依裝置而異。','模擬坐姿或站姿，觀察軀幹傾斜。','空手靠近口鼻，觀察相對距離。','如需演示節奏，手動啟動計時；實際吸氣方式及時間依裝置說明。']},
+insulin:{title:'胰島素筆｜手臂姿態',view:'側面或斜側面入鏡，確保肩、肘、腕皆清楚可見。',steps:['確認注射筆與專業衛教資料，本次不使用真針或藥物。','空手模擬持筆，觀察手肘彎曲。','觀察前臂相對垂直方向的變化。','實際注射部位、進針角度及劑量需由專業人員確認。']}
+};
+function stopTimer(){clearInterval(timerId);timerId=0;el('timer').textContent='0.0 秒';el('timerStart').disabled=false}
+el('timerStart').onclick=()=>{stopTimer();t0=performance.now();el('timerStart').disabled=true;timerId=setInterval(()=>{const s=(performance.now()-t0)/1000;el('timer').textContent=s.toFixed(1)+' 秒';if(s>=60){clearInterval(timerId);timerId=0;el('timerStart').disabled=false}},100)};
+el('timerStop').onclick=stopTimer;
+function assess(p){
+if(kind==='basic')return;
+const has=(...ids)=>ids.every(i=>p[i]&&p[i].visibility>=.5&&Number.isFinite(p[i].x)&&Number.isFinite(p[i].y));
+const vec=(a,b)=>[(b.x-a.x)*canvas.width,(b.y-a.y)*canvas.height];
+const len=v=>Math.hypot(...v);
+const angle=(a,b)=>len(a)>1&&len(b)>1?Math.acos(Math.max(-1,Math.min(1,(a[0]*b[0]+a[1]*b[1])/(len(a)*len(b)))))*180/Math.PI:null;
+const score=ids=>has(...ids)?Math.min(...ids.map(i=>p[i].visibility)):-1;
+const side=options=>options.reduce((best,x)=>score(x)>score(best)?x:best,options[0]);
+const fmt=(n,suffix='°')=>n==null||!Number.isFinite(n)?'—':n.toFixed(1)+suffix;
+let values=[],hint='需要相關關節清楚入鏡（信心值至少 0.5）。';
+if(kind==='eye'){
+const [ear,shoulder]=side([[3,5],[4,6]]);
+let tilt=has(0,ear,shoulder)?angle(vec(p[ear],p[0]),[0,-1]):null;
+let wrist=side([[9],[10]])[0];
+let denom=has(5,6)?len(vec(p[5],p[6])):0;
+let distance=has(wrist,0)&&denom>5?len(vec(p[wrist],p[0]))/denom:null;
+values=[['鼻耳方向與向上垂直夾角',fmt(tilt)],['手腕距鼻尖／肩寬',fmt(distance,' 倍')]];
+if(tilt!=null)hint='已取得頭部方向數值。從側面觀察後仰前後的變化；不是實際頸部後仰角校準。';
+}else if(kind==='inhaler'){
+let tilt=null,distance=null;
+if(has(5,6,11,12)){
+const mid=(a,b)=>({x:(p[a].x+p[b].x)/2,y:(p[a].y+p[b].y)/2});
+tilt=angle(vec(mid(11,12),mid(5,6)),[0,-1]);}
+const w=side([[9],[10]])[0],denom=has(5,6)?len(vec(p[5],p[6])):0;
+if(has(w,0)&&denom>5)distance=len(vec(p[w],p[0]))/denom;
+values=[['軀幹偏離垂直角',fmt(tilt)],['手腕距鼻尖／肩寬',fmt(distance,' 倍')]];
+if(tilt!=null)hint=tilt>15?'畫面中軀幹傾斜較明顯，可嘗試自然直立。':'畫面中軀幹接近直立。此為展示門檻，不是臨床標準。';
+}else{
+const [s,e,w]=side([[5,7,9],[6,8,10]]);
+const bend=has(s,e,w)?angle(vec(p[e],p[s]),vec(p[e],p[w])):null;
+const forearm=has(e,w)?angle(vec(p[e],p[w]),[0,-1]):null;
+values=[['手肘內角',fmt(bend)],['前臂與向上垂直夾角',fmt(forearm)]];
+if(bend!=null)hint='已辨識手臂姿勢，可觀察角度變化；無法由前臂角度推定針頭與皮膚的夾角。';
+}
+values.forEach(([label,value],i)=>{const item=el('metrics').children[i];if(item){item.firstElementChild.textContent=label;item.lastElementChild.textContent=value}});
+el('feedback').textContent=(mode==='demo'?'【模擬資料】':'')+hint;
+}
+function selectKind(next){kind=next;document.querySelectorAll('[data-kind]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.kind===kind)));stopTimer();el('guide').hidden=kind==='basic';el('timing').hidden=kind!=='inhaler';if(kind==='basic')return;const c=configs[kind];el('guideTitle').textContent=c.title;el('viewHint').textContent=c.view;el('steps').replaceChildren(...c.steps.map(s=>{let li=document.createElement('li');li.textContent=s;return li}));el('metrics').innerHTML='<div class="metric"><span></span><strong>—</strong></div><div class="metric"><span></span><strong>—</strong></div>';assess(points)}
+document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>selectKind(b.dataset.kind));
+
 function render(p){points=p;let w=canvas.width,h=canvas.height;ctx.clearRect(0,0,w,h);if(mode==='live'&&video.readyState>=2){ctx.save();ctx.translate(w,0);ctx.scale(-1,1);ctx.drawImage(video,0,0,w,h);ctx.restore()}else{ctx.fillStyle='#112e31';ctx.fillRect(0,0,w,h)}
 if(!p.length){ctx.fillStyle='#c2dcda';ctx.font='22px system-ui';ctx.textAlign='center';ctx.fillText(mode==='live'?'請站在鏡頭前':'按下開啟攝影機或示範骨架',w/2,h/2);ctx.textAlign='left'}
 const xy=q=>[(1-q.x)*w,q.y*h], confident=q=>q.visibility>=.5;
 for(const [a,b] of edges){if(!p[a]||!p[b])continue;ctx.strokeStyle=confident(p[a])&&confident(p[b])?'#67e8d0':'#9ca3af';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(...xy(p[a]));ctx.lineTo(...xy(p[b]));ctx.stroke()}
 p.forEach((q,i)=>{const [x,y]=xy(q),c=confident(q)?'#4ade80':'#9ca3af';ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2);ctx.fill();if(show){ctx.font='15px system-ui';const t=i+' '+names[i]+' '+q.visibility.toFixed(2);let tx=Math.max(4,Math.min(w-ctx.measureText(t).width-8,x+9)),ty=Math.max(18,Math.min(h-4,y+(i<5?(i%2? -12:18): -9)));ctx.strokeStyle='#102425';ctx.lineWidth=4;ctx.strokeText(t,tx,ty);ctx.fillText(t,tx,ty)}});
-rows.forEach((r,i)=>{r.textContent=p[i]?p[i].visibility.toFixed(2):'—';r.style.color=p[i]?(confident(p[i])?'#087c74':'#747c82'):''});el('count').textContent=(mode==='demo'?'模擬資料 · ':'')+p.filter(confident).length+' / 17 達信心門檻';}
-function reset(){generation++;active=false;cancelAnimationFrame(raf);stream?.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;mode='idle';start.disabled=false;stop.disabled=true;last=-1;canvas.width=960;canvas.height=640;render([])}
+rows.forEach((r,i)=>{r.textContent=p[i]?p[i].visibility.toFixed(2):'—';r.style.color=p[i]?(confident(p[i])?'#087c74':'#747c82'):''});el('count').textContent=(mode==='demo'?'模擬資料 · ':'')+p.filter(confident).length+' / 17 達信心門檻';assess(p);}
+function reset(){stopTimer();generation++;active=false;cancelAnimationFrame(raf);stream?.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;mode='idle';start.disabled=false;stop.disabled=true;last=-1;canvas.width=960;canvas.height=640;render([])}
 async function load(){if(model)return model;const {FilesetResolver,PoseLandmarker}=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/+esm');const files=await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/wasm');model=await PoseLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',delegate:'CPU'},runningMode:'VIDEO',numPoses:1});return model}
 function tick(){if(!active)return;try{if(video.readyState>=2&&video.currentTime!==last){last=video.currentTime;const result=model.detectForVideo(video,performance.now());render(result.landmarks[0]?map.map(i=>({...result.landmarks[0][i],visibility:result.landmarks[0][i].visibility??0})):[])}raf=requestAnimationFrame(tick)}catch(e){reset();status.textContent='辨識中斷：'+e.message}}
 start.onclick=async()=>{reset();const token=generation;start.disabled=true;stop.disabled=false;demo.disabled=true;status.textContent='正在取得攝影機權限及載入模型…';try{if(!navigator.mediaDevices?.getUserMedia)throw Error('請使用 HTTPS 網頁或 localhost');const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:960},height:{ideal:640}},audio:false});if(token!==generation){s.getTracks().forEach(t=>t.stop());return}stream=s;video.srcObject=s;await video.play();await load();if(token!==generation)return;canvas.width=video.videoWidth||960;canvas.height=video.videoHeight||640;mode='live';active=true;status.textContent='即時辨識中';tick()}catch(e){if(token===generation){reset();status.textContent='無法啟動：'+e.message+'。可先使用示範骨架。'}}finally{demo.disabled=false}};
