@@ -1,4 +1,4 @@
-import { geometry } from "./geometry.js";
+import { geometry } from "./geometry.js?v=6.1";
 
 // 胰島素筆：以空手練習上肢動作，實際注射完全由人工衛教。
 export const STEPS = [

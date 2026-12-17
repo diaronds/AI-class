@@ -1,4 +1,4 @@
-import { geometry } from "./geometry.js";
+import { geometry } from "./geometry.js?v=6.1";
 
 // 眼藥水：只用空手模擬，不辨識藥滴、眼球或接觸。
 export const STEPS = [

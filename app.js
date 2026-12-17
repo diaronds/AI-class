@@ -1,8 +1,8 @@
 // 頁面互動、狀態燈號、進度與語音。辨識與衛教規則各自獨立。
-import { PoseCamera, NAMES } from "./pose.js";
-import { COURSES, NOTICE } from "./courses.js";
-import { evaluateStep } from "./geometry.js";
-import { drawCard } from "./illustrations.js";
+import { PoseCamera, NAMES } from "./pose.js?v=6.1";
+import { COURSES, NOTICE } from "./courses.js?v=6.1";
+import { evaluateStep } from "./geometry.js?v=6.1";
+import { drawCard } from "./illustrations.js?v=6.1";
 
 const mode = new URLSearchParams(window.location.search).get("mode");
 const course = Object.hasOwn(COURSES,mode) ? COURSES[mode] : COURSES.inhaler;

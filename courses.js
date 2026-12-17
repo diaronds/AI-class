@@ -1,6 +1,6 @@
-import * as inhaler from "./inhaler.js";
-import * as eye from "./eye.js";
-import * as insulin from "./insulin.js";
+import * as inhaler from "./inhaler.js?v=6.1";
+import * as eye from "./eye.js?v=6.1";
+import * as insulin from "./insulin.js?v=6.1";
 
 export const COURSES = {
   inhaler: {
