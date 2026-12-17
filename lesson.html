@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>用藥姿勢練習｜Pharmacy AI Lab</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <main>
+    <header>
+      <nav class="lesson-nav"><a href="./index.html">‹ 返回劑型選擇</a><span>PHARMACY AI LAB</span></nav>
+      <h1 id="courseTitle">用藥姿勢練習</h1>
+      <p id="courseSubtitle"></p>
+      <p class="notice" id="notice"></p>
+    </header>
+    <div class="layout">
+      <section class="lesson" aria-labelledby="stepTitle">
+        <div class="between"><span id="stepNumber">步驟 1</span><span id="stepType" class="tag">自行確認</span></div>
+        <progress id="overall" max="1" value="0" aria-label="整體完成進度"></progress>
+        <div id="illustration" class="illustration"></div>
+        <h2 id="stepTitle"></h2>
+        <p id="instruction" class="instruction"></p>
+        <div class="feedback" id="feedback" data-state="wait" aria-live="polite">
+          <strong id="feedbackTitle"></strong>
+          <p id="feedbackHint"></p>
+          <progress id="hold" max="3" value="0" aria-label="姿勢維持時間" hidden></progress>
+        </div>
+        <p id="lastCompletion" class="completion-note" role="status" hidden></p>
+        <div class="actions">
+          <button id="back" class="secondary">上一步</button>
+          <button id="confirm">我已確認</button>
+        </div>
+        <label class="voice"><input id="voice" type="checkbox"> 語音提示與完成音效</label>
+        <button id="replay" class="secondary">朗讀本步驟</button>
+      </section>
+      <section class="camera">
+        <div class="between"><h2>姿勢辨識</h2><span id="cameraStatus" role="status">攝影機未開啟</span></div>
+        <div id="stage" data-state="wait">
+          <video id="video" autoplay muted playsinline></video>
+          <canvas id="canvas" width="960" height="640" aria-label="即時姿勢辨識畫面"></canvas>
+        </div>
+        <div class="actions">
+          <button id="start">開啟攝影機</button>
+          <button id="stop" class="secondary" disabled>關閉攝影機</button>
+          <button id="sample" class="secondary">示範骨架</button>
+        </div>
+        <p class="muted" id="cameraHint"></p>
+        <details id="advanced">
+          <summary>進階辨識數據（老師／開發者）</summary>
+          <div class="metrics" id="metrics"></div>
+          <label><input id="labels" type="checkbox" checked> 顯示關節編號、名稱及信心值</label>
+          <p class="muted" id="count"></p>
+          <div id="rows"></div>
+          <p class="muted">綠點：可視度 ≥ 0.5；灰點：低於 0.5。門檻為課堂模擬設定，非臨床標準。</p>
+        </details>
+      </section>
+    </div>
+    <section class="checklist">
+      <h2>練習進度</h2>
+      <ol id="steps"></ol>
+      <div id="result" hidden>
+        <h2>練習完成！</h2>
+        <p id="resultText"></p>
+        <p id="limitation"></p>
+        <div class="actions"><button id="restart">再練習一次</button><a class="button-link" href="./index.html">選擇其他劑型</a></div>
+      </div>
+    </section>
+    <footer>
+      <p id="sources"></p>
+      <p>課堂展示原型，非醫療器材。<a href="./legacy/v3.html">舊版三劑型辨識展示</a></p>
+    </footer>
+  </main>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

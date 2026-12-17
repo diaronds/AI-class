@@ -1,6 +1,12 @@
 // 頁面互動、狀態燈號、進度與語音。辨識與衛教規則各自獨立。
 import { PoseCamera, NAMES } from "./pose.js";
-import { STEPS, poseMetrics, evaluateStep } from "./inhaler.js";
+import { COURSES, NOTICE } from "./courses.js";
+import { evaluateStep } from "./geometry.js";
+import { drawCard } from "./illustrations.js";
+
+const mode = new URLSearchParams(window.location.search).get("mode");
+const course = Object.hasOwn(COURSES,mode) ? COURSES[mode] : COURSES.inhaler;
+const { STEPS, poseMetrics } = course;
 
 const $ = id => document.getElementById(id);
 let index = 0;
@@ -8,19 +14,32 @@ let completed = Array(STEPS.length).fill(null);
 let heldSince = null, lastFrame = 0, lastState = "";
 let audio = null;
 
-// 五張原創操作示意圖，不代表特定品牌裝置。
-const human = '<circle cx="105" cy="45" r="24"/><path d="M105 69V123M75 90L105 76L135 90M105 123L83 157M105 123L127 157"/>';
-const device = '<path d="M162 42h31v65h26v22h-57z" fill="#c6e9e0"/><rect x="165" y="23" width="25" height="34" rx="5" fill="#fff"/>';
-const drawings = {
-  device: '<g transform="translate(-30 0)">' + device + '</g><path d="M80 40v90m-10-78 10-12 10 12m-20 66 10 12 10-12"/>',
-  upright: human + '<path d="M160 24v137" stroke-dasharray="5 7"/><path d="m175 85 12 12 25-30" stroke="#16834c"/>',
-  exhale: '<circle cx="92" cy="65" r="34"/><path d="M118 60l12 8-12 4M88 99v51M135 70h56m-12-10 12 10-12 10M144 91h34"/>',
-  mouth: '<circle cx="94" cy="58" r="32"/><path d="m120 57 12 8-12 4M94 90v58M94 107l50 25 18-55"/><g transform="translate(-18 -37) scale(.9)">' + device + '</g>',
-  finish: '<path d="M62 58h55l-7 75H69z" fill="#c6e9e0"/><path d="M76 82h27M160 46v69h48v20h-48z" fill="#fff"/><path d="m163 146 13 12 29-31" stroke="#16834c"/>'
-};
-function drawCard(name) {
-  $("illustration").innerHTML = '<svg viewBox="0 0 240 180" role="img" aria-label="操作示意圖" fill="none" stroke="#17796f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">' + drawings[name] + '</svg>';
-}
+// 初始化各劑型共用的教學頁面與進階數據欄。
+document.title = course.title + "｜Pharmacy AI Lab";
+$("courseTitle").textContent = course.title;
+$("courseSubtitle").textContent = course.subtitle;
+$("notice").textContent = NOTICE;
+$("cameraHint").textContent = course.cameraHint + " 影像只在瀏覽器內運算。";
+$("limitation").textContent = "系統僅輔助辨識姿勢，" + course.limitation;
+$("overall").max = STEPS.length;
+$("sources").append("衛教參考：");
+course.sources.forEach(([title,url],i) => {
+  if (i) $("sources").append(" ・ ");
+  const link = document.createElement("a");
+  link.href = url;
+  link.target = "_blank";
+  link.rel = "noopener";
+  link.textContent = title;
+  $("sources").append(link);
+});
+const metricFields = course.metrics.map(([key,label,unit,precision]) => {
+  const item = document.createElement("div");
+  const value = document.createElement("strong");
+  value.textContent = "—";
+  item.append(label,value);
+  $("metrics").append(item);
+  return {key,unit,precision,value};
+});
 
 function speak(text, success = false) {
   if (!$("voice").checked) return;
@@ -85,19 +104,19 @@ function renderStep(announce = true) {
   $("confirm").hidden = finished;
   $("replay").disabled = finished;
   if (finished) {
-    $("stepNumber").textContent = "5 / 5 已完成";
+    $("stepNumber").textContent = STEPS.length + " / " + STEPS.length + " 已完成";
     $("stepType").textContent = "練習總結";
     $("stepTitle").textContent = "本次練習完成";
     $("instruction").textContent = "請查看下方練習紀錄，並由藥師確認實際操作。";
-    drawCard("finish");
+    drawCard(course.finish);
     const ai = completed.filter(s => s === "AI 姿勢達標").length;
-    $("resultText").textContent = "AI 姿勢達標 " + ai + " 項，自行確認 " + (5-ai) + " 項。";
+    $("resultText").textContent = "AI 姿勢達標 " + ai + " 項，自行確認 " + (STEPS.length-ai) + " 項。";
     feedback("done","練習完成！","完成紀錄不是實際用藥合格證明。");
     if (announce) speak("練習完成",true);
     return;
   }
   const step = STEPS[index];
-  $("stepNumber").textContent = "步驟 " + (index+1) + " / 5";
+  $("stepNumber").textContent = "步驟 " + (index+1) + " / " + STEPS.length;
   $("stepType").textContent = step.type === "ai" ? "AI 姿勢練習" : "自行確認";
   $("stepTitle").textContent = step.title;
   $("instruction").textContent = step.text;
@@ -110,6 +129,9 @@ function renderStep(announce = true) {
 function advance(method) {
   if (index >= STEPS.length) return;
   completed[index] = method;
+  $("lastCompletion").hidden = false;
+  $("lastCompletion").textContent = "✓ " + STEPS[index].title + "：" + method;
+  if (method === "AI 姿勢達標") speak("姿勢達標，完成本步驟", true);
   index++;
   renderStep();
 }
@@ -124,8 +146,9 @@ const rows = NAMES.map((name,i) => {
 
 function onFrame(points, mode) {
   const metrics = poseMetrics(points,$("canvas").width,$("canvas").height);
-  $("tilt").textContent = metrics.tilt == null ? "—" : metrics.tilt.toFixed(1) + "°";
-  $("distance").textContent = metrics.distance == null ? "—" : metrics.distance.toFixed(2) + " 倍";
+  metricFields.forEach(({key,unit,precision,value}) => {
+    value.textContent = Number.isFinite(metrics[key]) ? metrics[key].toFixed(precision) + unit : "—";
+  });
   $("count").textContent = (mode === "sample" ? "模擬資料 · " : "") + points.filter(p=>p.visibility>=.5).length + " / 17";
   rows.forEach((row,i) => {
     row.textContent = points[i] ? points[i].visibility.toFixed(2) : "—";
@@ -144,8 +167,10 @@ function onFrame(points, mode) {
   const pass = evaluateStep(step,metrics);
   if (pass !== true) {
     heldSince = null;
-    feedback(pass === null ? "wait" : "adjust", pass === null ? "暫時看不清楚" : step.note,
-      pass === null ? "請讓相關部位清楚入鏡。" : "調整後會自動重新辨識。");
+    const measurement = metrics[step.metric];
+    const adjustment = measurement < (step.min ?? -Infinity) ? (step.noteLow ?? step.note) : (step.noteHigh ?? step.note);
+    feedback(pass === null ? "wait" : "adjust", pass === null ? "暫時看不清楚" : adjustment,
+      pass === null ? course.cameraHint : "調整後會自動重新辨識。");
     return;
   }
   if (heldSince === null) heldSince = now;
@@ -156,6 +181,7 @@ function onFrame(points, mode) {
 
 const camera = new PoseCamera($("video"),$("canvas"),onFrame,(mode,status) => {
   $("cameraStatus").textContent = status;
+  if (mode !== "live") { heldSince = null; lastFrame = 0; }
   $("start").disabled = mode === "live" || mode === "loading";
   $("stop").disabled = mode === "idle";
   $("sample").disabled = mode === "loading";
@@ -170,9 +196,10 @@ $("back").onclick = () => {
   if (index === 0) return;
   index--;
   completed.fill(null,index);
+  $("lastCompletion").hidden = true;
   renderStep();
 };
-$("restart").onclick = () => {index=0; completed.fill(null); renderStep();};
+$("restart").onclick = () => {index=0; completed.fill(null); $("lastCompletion").hidden=true; renderStep();};
 $("voice").onchange = () => {
   if (!$("voice").checked) { if ("speechSynthesis" in window) speechSynthesis.cancel(); return; }
   try {
