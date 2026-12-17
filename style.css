@@ -1,0 +1,59 @@
+:root {
+  color-scheme: light;
+  --ink: #173b3a;
+  --muted: #526b6b;
+  --accent: #087c74;
+  --line: #d6e6e3;
+  font-family: system-ui, -apple-system, "Microsoft JhengHei", sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--ink); background: #f0f7f6; }
+main { max-width: 1120px; margin: auto; padding: 28px; }
+header { margin-bottom: 22px; }
+h1 { font-size: clamp(28px, 4vw, 42px); margin: 6px 0; }
+h2 { font-size: 23px; margin: 10px 0; }
+p { line-height: 1.65; margin: 8px 0; }
+.eyebrow { font-size: 12px; color: var(--accent); letter-spacing: .12em; font-weight: 700; }
+.notice { background: #e2efed; border-radius: 12px; padding: 12px 16px; }
+.layout { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+section { min-width: 0; background: #fff; border: 1px solid var(--line); padding: 20px; border-radius: 18px; }
+.between { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.tag { background: #e2efed; padding: 5px 10px; border-radius: 20px; font-size: 13px; }
+progress { width: 100%; height: 12px; accent-color: var(--accent); margin: 10px 0; }
+.illustration { background: #edf7f4; border-radius: 14px; margin: 12px 0; display: grid; place-items: center; height: 180px; }
+.illustration svg { height: 166px; width: 100%; }
+.instruction { font-size: 19px; font-weight: 500; }
+.feedback { border: 2px solid #c6d7d5; background: #f6faf9; border-radius: 12px; padding: 14px; margin: 16px 0; }
+.feedback strong { font-size: 21px; }
+.feedback p { margin-bottom: 0; }
+.feedback[data-state="adjust"] { background: #fff7e7; border-color: #d97706; color: #854b08; }
+.feedback[data-state="hold"], .feedback[data-state="done"] { background: #e9f8ee; border-color: #16a34a; color: #166534; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+button { font: inherit; font-weight: 600; border: 0; border-radius: 9px; cursor: pointer; padding: 12px 16px; background: var(--accent); color: white; }
+button.secondary { background: #e3efed; color: var(--ink); }
+button:disabled { opacity: .5; cursor: not-allowed; }
+button:focus-visible, summary:focus-visible, a:focus-visible { outline: 3px solid #f59e0b; outline-offset: 3px; }
+.voice { display: block; margin: 12px 0; }
+#cameraStatus, .muted, footer { font-size: 14px; color: var(--muted); }
+#stage { position: relative; overflow: hidden; background: #112e31; border-radius: 12px; border: 3px solid transparent; }
+#stage[data-state="hold"] { border-color: #16a34a; }
+#stage[data-state="adjust"] { border-color: #d97706; }
+canvas { display: block; width: 100%; height: auto; }
+video { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+details { border-top: 1px solid var(--line); padding-top: 14px; margin-top: 16px; }
+summary { cursor: pointer; font-weight: 600; }
+.metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 14px 0; }
+.metrics div { background: #f0f7f6; border-radius: 10px; padding: 10px; font-size: 13px; }
+.metrics strong { display: block; font-size: 22px; }
+.joint { display: grid; grid-template-columns: 32px 1fr 65px; gap: 8px; border-bottom: 1px solid #edf2f2; padding: 6px; font-size: 14px; }
+.checklist { margin-top: 18px; }
+#steps { list-style: none; padding: 0; margin: 0; }
+#steps li { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--line); padding: 10px 0; }
+#steps li .mark { width: 28px; height: 28px; flex: 0 0 28px; display: grid; place-items: center; background: #e2efed; border-radius: 50%; }
+#steps li[data-complete="true"] .mark { background: #16834c; color: white; }
+#steps li[aria-current="step"] { font-weight: 700; color: var(--accent); }
+#steps li small { margin-left: auto; color: var(--muted); }
+#result { background: #eaf8ef; border-radius: 12px; padding: 16px; margin-top: 16px; }
+a { color: #087c74; }
+[hidden] { display: none !important; }
+@media(max-width: 760px) { main { padding: 14px; } .layout { grid-template-columns: 1fr; } section { padding: 14px; } }
