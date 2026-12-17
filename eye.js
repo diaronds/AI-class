@@ -20,7 +20,7 @@ export function poseMetrics(points,width,height) {
     return {headTilt,faceDistance};
   }
   const ear = ears.sort((a,b)=>Math.abs(b.x-nose.x)-Math.abs(a.x-nose.x))[0];
-  if (ear && Math.abs(ear.x-nose.x) >= 12 && dist(ear,nose) >= 18) {
+  if (ear && dist(ear,nose) > 0 && Math.abs(ear.x-nose.x) / dist(ear,nose) >= .2) {
     const scale = dist(ear,nose);
     headTilt = Math.atan2(ear.y-nose.y,Math.abs(nose.x-ear.x))*180/Math.PI;
     const wrists = [9,10].filter(i=>valid(i)).map(xy);

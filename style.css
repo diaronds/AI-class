@@ -87,3 +87,27 @@ a { color: #087c74; }
 @media(max-width:760px) { .home { padding-top:24px; } .course-grid { grid-template-columns:1fr; } .course-art { height:156px; } .course-art svg { height:145px; } }
 
 .completion-note { color:#166534; background:#e9f8ee; border-radius:8px; padding:8px 12px; font-weight:600; font-size:14px; }
+
+/* V6：高齡友善閱讀與觸控尺寸。 */
+:root { font-size: 18px; }
+body { line-height: 1.6; }
+.eyebrow, .lesson-nav span { font-size: 16px; }
+.tag, #cameraStatus, .muted, footer, .joint, .metrics div,
+.course-meta, .lesson-nav, .completion-note, #steps li small { font-size: 18px; }
+button, .button-link, .course-action, .lesson-nav a, summary, label.voice, label:has(#labels) {
+  min-height: 44px;
+}
+button, .button-link { font-size: 18px; }
+.lesson-nav a, summary, label.voice, label:has(#labels) { display: flex; align-items: center; gap: 8px; }
+input[type="checkbox"] { width: 22px; height: 22px; flex: 0 0 22px; accent-color: var(--accent); }
+#cameraStatus { overflow-wrap: anywhere; }
+.camera-help { padding: 12px 14px; background: #e2efed; border-radius: 10px; }
+.camera-help[data-error="true"], #networkHelp { background: #fff7e7; color: #854b08; }
+#steps li > span:nth-child(2) { min-width: 0; overflow-wrap: anywhere; }
+#steps li small { flex-shrink: 0; }
+@media (max-width: 420px) {
+  .metrics { grid-template-columns: 1fr; }
+  #steps li { flex-wrap: wrap; gap: 7px; }
+  #steps li small { margin-left: 35px; flex-basis: 100%; }
+  .actions > button, .actions > .button-link { flex: 1 1 135px; }
+}

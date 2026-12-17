@@ -4,6 +4,34 @@ export const NAMES = ["鼻子", "左眼", "右眼", "左耳", "右耳", "左肩"
 const MAP = [0, 2, 5, 7, 8, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28];
 const EDGES = [[0,1],[0,2],[1,3],[2,4],[5,6],[5,7],[7,9],[6,8],[8,10],[5,11],[6,12],[11,12],[11,13],[13,15],[12,14],[14,16],[3,5],[4,6]];
 
+// 轉為可操作的錯誤指引，不把瀏覽器原始例外直接顯示給使用者。
+export function cameraError(error, phase, online = true) {
+  if (error?.name === "NotAllowedError" || error?.name === "PermissionDeniedError") {
+    return ["相機權限未開啟","請在網址列的網站設定允許攝影機，再按開啟攝影機。也可先自行確認。"];
+  }
+  if (error?.name === "NotFoundError" || error?.name === "DevicesNotFoundError") {
+    return ["未找到攝影機","請接上或啟用攝影機，再重新開啟；也可使用示範骨架或自行確認。"];
+  }
+  if (error?.name === "NotReadableError" || error?.name === "TrackStartError") {
+    return ["攝影機無法使用","請關閉其他使用攝影機的程式，檢查裝置是否正常，再試一次。"];
+  }
+  if (phase === "model" || (!online && phase !== "unsupported")) {
+    return ["辨識模型載入失敗","請確認網路連線，等待片刻後重新開啟；也可先自行確認，或使用示範骨架。"];
+  }
+  if (phase === "unsupported") {
+    return ["此環境不支援攝影機","請以 HTTPS 網址在支援相機的 Safari 或 Chrome 開啟；也可自行確認。"];
+  }
+  return ["姿勢觀察暫停","請確認相機和網路正常後重新開啟，或選擇自行確認。"];
+}
+
+function withTimeout(promise, milliseconds) {
+  let timer;
+  const timeout = new Promise((_,reject) => {
+    timer = setTimeout(() => reject(new Error("timeout")),milliseconds);
+  });
+  return Promise.race([promise,timeout]).finally(() => clearTimeout(timer));
+}
+
 export class PoseCamera {
   constructor(video, canvas, onFrame, onStatus) {
     Object.assign(this, {video, canvas, onFrame, onStatus});
@@ -39,9 +67,11 @@ export class PoseCamera {
     this.stop();
     const token = this.generation;
     this.mode = "loading";
-    this.onStatus("loading", "正在載入攝影機與模型…");
+    this.onStatus("loading", "正在準備攝影機…", "若瀏覽器詢問相機權限，請選擇允許。");
+    let phase = "camera";
     try {
-      if (!navigator.mediaDevices?.getUserMedia) throw new Error("請使用 HTTPS 或 localhost");
+      if (!navigator.mediaDevices?.getUserMedia) { phase = "unsupported"; throw new Error("unsupported"); }
+      if (!navigator.onLine && !this.model) { phase = "model"; throw new Error("offline"); }
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: "user", width: { ideal: 960 }, height: { ideal: 640 } },
         audio: false
@@ -52,9 +82,16 @@ export class PoseCamera {
       }
       this.stream = stream;
       this.video.srcObject = stream;
-      await this.video.play();
+      stream.getVideoTracks().forEach(track => track.addEventListener("ended", () => {
+        if (token !== this.generation) return;
+        this.stop();
+        this.onStatus("error","攝影機已中斷","請確認相機裝置或權限後重新開啟。");
+      }));
+      await withTimeout(this.video.play(),15000);
       if (token !== this.generation) return;
-      await this.load();
+      phase = "model";
+      this.onStatus("loading","正在載入辨識模型…","首次載入需要網路，若等候太久可按停止攝影機。");
+      await withTimeout(this.load(),30000);
       if (token !== this.generation) return;
       this.canvas.width = this.video.videoWidth || 960;
       this.canvas.height = this.video.videoHeight || 640;
@@ -65,7 +102,7 @@ export class PoseCamera {
     } catch (error) {
       if (token !== this.generation) return;
       this.stop();
-      this.onStatus("idle", "無法開啟：" + error.message);
+      this.onStatus("error", ...cameraError(error,phase,navigator.onLine));
     }
   }
 
@@ -81,10 +118,10 @@ export class PoseCamera {
         this.draw();
         this.onFrame(this.points, this.mode);
       }
-      this.raf = requestAnimationFrame(() => this.tick());
+      if (this.mode === "live") this.raf = requestAnimationFrame(() => this.tick());
     } catch (error) {
       this.stop();
-      this.onStatus("idle", "辨識中斷：" + error.message);
+      this.onStatus("error", ...cameraError(error,"runtime",navigator.onLine));
     }
   }
 
@@ -93,6 +130,7 @@ export class PoseCamera {
     cancelAnimationFrame(this.raf);
     this.stream?.getTracks().forEach(t => t.stop());
     this.stream = null;
+    this.video.pause();
     this.video.srcObject = null;
     this.mode = "idle";
     this.points = [];
@@ -132,6 +170,7 @@ export class PoseCamera {
       ctx.fillText(this.mode === "live" ? "請面向鏡頭" : "開啟攝影機開始辨識", w/2, h/2);
       ctx.textAlign = "left";
     }
+    // 僅鏡像影像與骨架 X 座標；文字在 ctx.restore() 後以正常方向繪製。
     const xy = q => [(1-q.x)*w, q.y*h];
     for (const [a,b] of EDGES) {
       if (!points[a] || !points[b]) continue;

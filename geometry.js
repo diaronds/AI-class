@@ -11,7 +11,7 @@ export function geometry(points, width, height) {
   const angle = (a,b,c) => {
     const u = {x:a.x-b.x,y:a.y-b.y}, v = {x:c.x-b.x,y:c.y-b.y};
     const length = Math.hypot(u.x,u.y)*Math.hypot(v.x,v.y);
-    if (Math.hypot(u.x,u.y)<8 || Math.hypot(v.x,v.y)<8 || !length) return null;
+    if (!length) return null;
     return Math.acos(Math.max(-1,Math.min(1,(u.x*v.x+u.y*v.y)/length)))*180/Math.PI;
   };
   return {valid,xy,dist,mid,angle};

@@ -53,12 +53,12 @@ export function poseMetrics(points, width, height) {
   let tilt = null, distance = null;
   if (valid(5, 6, 11, 12)) {
     const [x, y] = vec(mid(11, 12), mid(5, 6));
-    if (Math.hypot(x, y) > 5) tilt = Math.atan2(Math.abs(x), -y) * 180 / Math.PI;
+    if (Math.hypot(x, y) > 0) tilt = Math.atan2(Math.abs(x), -y) * 180 / Math.PI;
   }
   if (valid(0, 5, 6)) {
     const shoulderWidth = Math.hypot(...vec(points[5], points[6]));
     const wrists = [9, 10].filter(i => valid(i));
-    if (shoulderWidth > 5 && wrists.length) {
+    if (shoulderWidth > 0 && wrists.length) {
       distance = Math.min(...wrists.map(i => Math.hypot(...vec(points[i], points[0])))) / shoulderWidth;
     }
   }

@@ -21,7 +21,7 @@ export function poseMetrics(points,width,height) {
     const target = {x:hips.x*.7+shoulders.x*.3,y:hips.y*.7+shoulders.y*.3};
     const scale = dist(xy(5),xy(6)), torso = dist(shoulders,hips);
     const wrists = [9,10].filter(i=>valid(i)).map(xy);
-    if (scale > 20 && torso > 20 && wrists.length) {
+    if (scale > 0 && torso > 0 && scale / torso >= .2 && wrists.length) {
       torsoDistance = Math.min(...wrists.map(w=>dist(w,target)))/scale;
     }
   }

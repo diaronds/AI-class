@@ -20,7 +20,7 @@ $("courseTitle").textContent = course.title;
 $("courseSubtitle").textContent = course.subtitle;
 $("notice").textContent = NOTICE;
 $("cameraHint").textContent = course.cameraHint + " 影像只在瀏覽器內運算。";
-$("limitation").textContent = "系統僅輔助辨識姿勢，" + course.limitation;
+$("limitation").textContent = "系統僅輔助觀察與紀錄姿勢，" + course.limitation;
 $("overall").max = STEPS.length;
 $("sources").append("衛教參考：");
 course.sources.forEach(([title,url],i) => {
@@ -109,12 +109,17 @@ function renderStep(announce = true) {
     $("stepTitle").textContent = "本次練習完成";
     $("instruction").textContent = "請查看下方練習紀錄，並由藥師確認實際操作。";
     drawCard(course.finish);
-    const ai = completed.filter(s => s === "AI 姿勢達標").length;
-    $("resultText").textContent = "AI 姿勢達標 " + ai + " 項，自行確認 " + (STEPS.length-ai) + " 項。";
+    const ai = completed.filter(s => s === "AI 姿勢紀錄").length;
+    $("resultText").textContent = "AI 姿勢紀錄 " + ai + " 項，自行確認 " + (STEPS.length-ai) + " 項。";
+    camera.stop();
+    $("start").disabled = true;
+    $("sample").disabled = true;
     feedback("done","練習完成！","完成紀錄不是實際用藥合格證明。");
     if (announce) speak("練習完成",true);
     return;
   }
+  $("start").disabled = camera.mode === "live" || camera.mode === "loading";
+  $("sample").disabled = camera.mode === "loading";
   const step = STEPS[index];
   $("stepNumber").textContent = "步驟 " + (index+1) + " / " + STEPS.length;
   $("stepType").textContent = step.type === "ai" ? "AI 姿勢練習" : "自行確認";
@@ -131,7 +136,7 @@ function advance(method) {
   completed[index] = method;
   $("lastCompletion").hidden = false;
   $("lastCompletion").textContent = "✓ " + STEPS[index].title + "：" + method;
-  if (method === "AI 姿勢達標") speak("姿勢達標，完成本步驟", true);
+  if (method === "AI 姿勢紀錄") speak("姿勢已紀錄，完成本步驟", true);
   index++;
   renderStep();
 }
@@ -175,16 +180,18 @@ function onFrame(points, mode) {
   }
   if (heldSince === null) heldSince = now;
   const seconds = Math.min(3,(now-heldSince)/1000);
-  feedback("hold","姿勢符合練習目標！","保持目前姿勢 3 秒。",seconds);
-  if (seconds >= 3) advance("AI 姿勢達標");
+  feedback("hold","觀察到目標姿勢！","保持目前姿勢 3 秒。",seconds);
+  if (seconds >= 3) advance("AI 姿勢紀錄");
 }
 
-const camera = new PoseCamera($("video"),$("canvas"),onFrame,(mode,status) => {
+const camera = new PoseCamera($("video"),$("canvas"),onFrame,(mode,status,help = "") => {
   $("cameraStatus").textContent = status;
+  $("cameraHelp").dataset.error = String(mode === "error");
+  $("cameraHelp").textContent = help || (mode === "live" ? "攝影機正在運作；按停止攝影機可立即關閉。" : mode === "sample" ? "目前是模擬資料，不會列入 AI 姿勢紀錄。" : "若不方便開啟攝影機，可使用示範骨架或自行確認。");
   if (mode !== "live") { heldSince = null; lastFrame = 0; }
-  $("start").disabled = mode === "live" || mode === "loading";
-  $("stop").disabled = mode === "idle";
-  $("sample").disabled = mode === "loading";
+  $("start").disabled = index >= STEPS.length || mode === "live" || mode === "loading";
+  $("stop").disabled = mode === "idle" || mode === "error";
+  $("sample").disabled = index >= STEPS.length || mode === "loading";
 });
 $("start").onclick = () => camera.start();
 $("stop").onclick = () => camera.stop();
@@ -213,8 +220,23 @@ $("replay").onclick = () => {
   $("voice").checked = true;
   speak(STEPS[index].text);
 };
+function updateNetwork() {
+  const offline = !navigator.onLine;
+  $("networkHelp").hidden = !offline;
+  $("networkHelp").textContent = offline ? "網路已中斷。若模型尚未載入，請恢復連線再開啟相機；也可先自行確認。已載入的模型可在本機繼續運作。" : "";
+  if (offline && camera.mode === "loading" && !camera.model) {
+    camera.stop();
+    $("cameraHelp").textContent = "網路中斷，已停止相機。請恢復網路後重新開啟。";
+  }
+}
+window.addEventListener("online",updateNetwork);
+window.addEventListener("offline",updateNetwork);
+document.addEventListener("visibilitychange",() => {
+  if (document.hidden && (camera.mode === "live" || camera.mode === "loading")) camera.stop();
+});
 window.addEventListener("pagehide",() => {
   camera.stop();
   if ("speechSynthesis" in window) speechSynthesis.cancel();
 });
+updateNetwork();
 renderStep(false);

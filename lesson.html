@@ -35,16 +35,18 @@
         <button id="replay" class="secondary">朗讀本步驟</button>
       </section>
       <section class="camera">
-        <div class="between"><h2>姿勢辨識</h2><span id="cameraStatus" role="status">攝影機未開啟</span></div>
+        <div class="between"><h2>姿勢觀察</h2><span id="cameraStatus" role="status">攝影機未開啟</span></div>
         <div id="stage" data-state="wait">
           <video id="video" autoplay muted playsinline></video>
           <canvas id="canvas" width="960" height="640" aria-label="即時姿勢辨識畫面"></canvas>
         </div>
         <div class="actions">
           <button id="start">開啟攝影機</button>
-          <button id="stop" class="secondary" disabled>關閉攝影機</button>
+          <button id="stop" class="secondary" disabled>停止攝影機</button>
           <button id="sample" class="secondary">示範骨架</button>
         </div>
+        <p id="cameraHelp" class="camera-help" role="status">若不方便開啟攝影機，也可使用示範骨架或自行確認。</p>
+        <p id="networkHelp" class="camera-help" role="status" hidden></p>
         <p class="muted" id="cameraHint"></p>
         <details id="advanced">
           <summary>進階辨識數據（老師／開發者）</summary>
@@ -57,7 +59,7 @@
       </section>
     </div>
     <section class="checklist">
-      <h2>練習進度</h2>
+      <h2>練習紀錄</h2>
       <ol id="steps"></ol>
       <div id="result" hidden>
         <h2>練習完成！</h2>
@@ -68,7 +70,7 @@
     </section>
     <footer>
       <p id="sources"></p>
-      <p>課堂展示原型，非醫療器材。<a href="./legacy/v3.html">舊版三劑型辨識展示</a></p>
+      <p>課堂展示原型，非醫療器材。</p>
     </footer>
   </main>
   <script type="module" src="./app.js"></script>
