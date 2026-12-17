@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>用藥姿勢練習｜Pharmacy AI Lab</title>
-  <link rel="stylesheet" href="./style.css?v=6.1">
+  <link rel="stylesheet" href="./style.css?v=6.2">
 </head>
 <body>
   <main class="home">
@@ -42,8 +42,24 @@
         <div class="course-content"><h3>胰島素筆</h3><p>練習手臂與手部動作，了解部位輪替及安全處理。</p><p class="course-meta">6 個步驟 · 2 項姿勢練習</p><span class="course-action">開始練習 <span aria-hidden="true">→</span></span></div>
       </a>
     </section>
+    <section class="api-settings" aria-labelledby="apiTitle">
+      <h2 id="apiTitle">OpenRouter API 設定（選用）</h2>
+      <p>貼上你的 OpenRouter API Key，可測試金鑰是否有效。原本的姿勢辨識不需要 API Key。</p>
+      <label for="apiKey">OpenRouter API Key</label>
+      <div class="api-key-row">
+        <input id="apiKey" type="password" placeholder="sk-or-v1-…" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="apiKeyHelp">
+        <button type="button" id="toggleKey" class="secondary" aria-pressed="false">顯示</button>
+      </div>
+      <p id="apiKeyHelp" class="muted">也可以直接貼上 export OPENROUTER_API_KEY=… 指令。僅建議使用設定額度上限的測試金鑰；不會寫入原始碼或瀏覽器儲存空間。</p>
+      <div class="actions">
+        <button type="button" id="checkKey">測試連線</button>
+        <button type="button" id="clearKey" class="secondary">清除金鑰</button>
+      </div>
+      <p id="apiStatus" class="api-status" role="status" aria-live="polite">尚未測試。按下測試連線後，金鑰只會傳送至 OpenRouter 進行驗證。</p>
+    </section>
     <aside class="home-note"><h2>練習前請注意</h2><p>請空手或使用安全教具模擬，不必真正給藥。攝影機影像在瀏覽器內運算；AI 只輔助觀察與紀錄可見姿勢，非實際給藥成功或臨床合格判定。</p></aside>
     <footer><p>課堂展示原型，非醫療器材。</p></footer>
   </main>
+  <script type="module" src="./api-settings.js?v=6.2"></script>
 </body>
 </html>

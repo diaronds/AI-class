@@ -111,3 +111,25 @@ input[type="checkbox"] { width: 22px; height: 22px; flex: 0 0 22px; accent-color
   #steps li small { margin-left: 35px; flex-basis: 100%; }
   .actions > button, .actions > .button-link { flex: 1 1 135px; }
 }
+
+/* V6.2：選用的 API 金鑰設定。 */
+.api-settings { margin-top: 26px; }
+.api-settings > label { display: block; font-weight: 700; margin: 16px 0 6px; }
+.api-key-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.api-key-row input {
+  flex: 1 1 220px;
+  min-width: 0;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  font: inherit;
+  color: var(--ink);
+  border: 1px solid #839f9c;
+  border-radius: 9px;
+  background: #fff;
+}
+.api-key-row input:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+.api-status { padding: 10px 14px; border-radius: 9px; background: #e2efed; }
+.api-status[data-state="success"] { color: #166534; background: #e9f8ee; }
+.api-status[data-state="error"] { color: #854b08; background: #fff7e7; }
+@media (max-width: 420px) { .api-key-row { flex-direction: column; } .api-key-row input { flex-basis: auto; } }
